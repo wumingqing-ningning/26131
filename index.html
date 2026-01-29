@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>25岁互动式生日祝福</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+        body {
+            overflow: hidden;
+            min-height: 100vh;
+            cursor: pointer;
+        }
+        /* 顶部进度条：实时显示页数，甜酷配色 */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background-color: #222;
+            z-index: 999;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff4d94, #ff80b3);
+            box-shadow: 0 0 8px rgba(255,77,148,0.6);
+            width: 11.11%; /* 9页初始进度，每页递增11.11% */
+            transition: width 0.6s ease-in-out;
+        }
+        /* 通用页面：顺滑过渡+点击提示，统一层级 */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transition: opacity 0.6s ease-in-out;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        /* 点击提示：低调不抢眼，提示换页 */
+        .click-tip {
+            position: absolute;
+            bottom: 30px;
+            color: #666;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+        }
+        /* 气泡页专属提示：引导点击出气泡 */
+        .bubble-tip {
+            color: #fff;
+            font-size: 1rem;
+            position: absolute;
+            bottom: 30px;
+            text-align: center;
+        }
+        /* 1. 新增开场页：嘻嘻嘻首先请你认真思考一个问题嗷 */
+        .screen-0 {
+            background-color: #121212;
+            z-index: 9;
+        }
+        .opening-title {
+            font-size: 2.4rem;
+            color: #ff4d94;
+            margin-bottom: 2rem;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(255,77,148,0.5);
+            text-align: center;
+            padding: 0 20px;
+        }
+        /* 2. 互动页1：你喜欢我嘛 */
+        .screen-1 {
+            background-color: #181818;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 8;
+        }
+        .question-title {
+            font-size: 2.8rem;
+            color: #ff4d94;
+            margin-bottom: 3rem;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(255,77,148,0.5);
+        }
+        /* 3. 互动页2：喜欢/不喜欢选择 */
+        .screen-2 {
+            background-color: #121212;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 7;
+        }
+        .choice-btn-group {
+            display: flex;
+            gap: 3rem;
+        }
+        .choice-btn {
+            padding: 1rem 3.5rem;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            letter-spacing: 1px;
+        }
+        .btn-like {
+            background-color: #ff4d94;
+            color: #fff;
+            box-shadow: 0 0 15px rgba(255,77,148,0.5);
+            border: none;
+        }
+        .btn-dislike {
+            background-color: transparent;
+            color: #fff;
+            border: 2px solid #ff4d94;
+            box-shadow: 0 0 10px rgba(255,77,148,0.3);
+        }
+        .choice-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 20px rgba(255,77,148,0.7);
+        }
+        /* 4. 结果页：喜欢→恭喜；不喜欢→终止 */
+        .screen-3 {
+            background-color: #181818;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 6;
+        }
+        .result-text {
+            font-size: 2.2rem;
+            color: #fff;
+            text-align: center;
+            padding: 0 20px;
+            letter-spacing: 1px;
+            line-height: 1.4;
+        }
+        .result-text span {
+            color: #ff4d94;
+            text-shadow: 0 0 10px rgba(255,77,148,0.6);
+        }
+        /* 5. 密码页（原首页调整为第5页） */
+        .screen-4 {
+            background-color: #121212;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .name-title {
+            font-size: 2.6rem;
+            color: #ff4d94;
+            margin-bottom: 2rem;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(255,77,148,0.5);
+        }
+        .password-input input {
+            padding: 0.9rem 1.5rem;
+            border: 2px solid #ff4d94;
+            background-color: #222;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            width: 260px;
+            text-align: center;
+            outline: none;
+            color: #fff;
+        }
+        .password-input input::placeholder {
+            color: #666;
+        }
+        .btn-group {
+            display: flex;
+            gap: 1.8rem;
+            margin-top: 1.5rem;
+        }
+        .btn {
+            padding: 0.8rem 2rem;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            cursor: pointer;
+            font-size: 1.05rem;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        .btn-confirm {
+            background-color: #ff4d94;
+            box-shadow: 0 0 12px rgba(255,77,148,0.4);
+        }
+        .btn-confirm:hover {
+            background-color: #ff3385;
+            box-shadow: 0 0 20px rgba(255,77,148,0.6);
+            transform: translateY(-2px);
+        }
+        /* 6. 心情提问页（原第2页调整为第6页） */
+        .screen-5 {
+            background-color: #181818;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 4;
+        }
+        .mood-title {
+            font-size: 2rem;
+            color: #fff;
+            margin-bottom: 3.5rem;
+            letter-spacing: 1px;
+        }
+        .mood-title span {
+            color: #ff4d94;
+            text-shadow: 0 0 8px rgba(255,77,148,0.5);
+        }
+        .mood-btn-group {
+            display: flex;
+            gap: 3rem;
+        }
+        .mood-btn {
+            padding: 1rem 3.5rem;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            letter-spacing: 1px;
+        }
+        .happy-btn {
+            background-color: #ff4d94;
+            color: #fff;
+            box-shadow: 0 0 15px rgba(255,77,148,0.5);
+            border: none;
+        }
+        .unhappy-btn {
+            background-color: transparent;
+            color: #fff;
+            border: 2px solid #ff4d94;
+            box-shadow: 0 0 10px rgba(255,77,148,0.3);
+        }
+        .mood-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 20px rgba(255,77,148,0.7);
+        }
+        /* 7. 心情分支页（原第3页调整为第7页） */
+        .screen-6 {
+            background-color: #121212;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 3;
+        }
+        .text-page-title {
+            font-size: 2.2rem;
+            color: #fff;
+            text-align: center;
+            padding: 0 20px;
+            letter-spacing: 1px;
+            line-height: 1.4;
+        }
+        .text-page-title span {
+            color: #ff4d94;
+            text-shadow: 0 0 10px rgba(255,77,148,0.6);
+        }
+        /* 8. 反差情话页1（原第4页调整为第8页） */
+        .screen-7 {
+            background-color: #181818;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 2;
+        }
+        /* 9. 反差情话页2（原第5页调整为第9页） */
+        .screen-8 {
+            background-color: #121212;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 1;
+        }
+        /* 10. 气泡祝福页（原第6页调整为第10页） */
+        .screen-9 {
+            background-color: #181818;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 0;
+            padding: 20px;
+            flex-direction: unset;
+        }
+        .bubble {
+            position: absolute;
+            padding: 0.9rem 1.6rem;
+            border-radius: 12px;
+            font-size: 1rem;
+            color: #fff;
+            font-weight: 500;
+            opacity: 0;
+            transform: scale(0.8) translateY(10px);
+            max-width: 240px;
+            text-align: center;
+            background: linear-gradient(135deg, #ff4d94 0%, #ff66a3 100%);
+            box-shadow: 0 0 10px rgba(255,77,148,0.4);
+        }
+        /* 气泡弹出+弹跳动画触发类 */
+        .bubble.show {
+            animation: bubblePop 0.6s ease-out forwards, bubbleBounce 2s ease-in-out infinite;
+        }
+        @keyframes bubblePop {
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        @keyframes bubbleBounce {
+            0%,100% {transform: translateY(0);}
+            50% {transform: translateY(-8px);}
+        }
+        /* 9条祝福布局定位 */
+        .bubble-row-1 { top: 15%; }
+        .bubble-row-2 { top: 30%; }
+        .bubble-row-3 { top: 45%; }
+        .bubble-col-1 { left: 20%; }
+        .bubble-col-2 { left: 50%; }
+        .bubble-col-3 { left: 80%; }
+        /* 11. 粒子聚合页（原第7页调整为第11页） */
+        .screen-10 {
+            background-color: #000;
+            opacity: 0;
+            pointer-events: none;
+            z-index: -1;
+        }
+        .final-text {
+            position: absolute;
+            color: #fff;
+            font-size: 3rem;
+            font-weight: bold;
+            opacity: 0;
+            text-shadow: 0 0 15px #ff4d94, 0 0 30px #ff4d94, 0 0 45px #ff4d94;
+            letter-spacing: 2px;
+        }
+        .name-text {
+            top: 40%;
+        }
+        .birthday-text {
+            top: 55%;
+            font-size: 2.4rem;
+            letter-spacing: 3px;
+        }
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff4d94 0%, #ff80b3 100%);
+            opacity: 0;
+            box-shadow: 0 0 8px rgba(255,77,148,0.8);
+        }
+        @keyframes particleGather {
+            0% { opacity: 0; transform: translate(var(--x-start), var(--y-start)) scale(0); }
+            50% { opacity: 1; box-shadow: 0 0 12px rgba(255,77,148,1); }
+            100% { opacity: 0; transform: translate(var(--x-end), var(--y-end)) scale(1.2); }
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部进度条 -->
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <!-- 1. 新增开场页：嘻嘻嘻首先请你认真思考一个问题嗷 -->
+    <div class="screen screen-0" id="screen0">
+        <h1 class="opening-title">嘻嘻嘻首先请你认真思考一个问题嗷</h1>
+        <p class="click-tip">点击屏幕进入问题页～</p>
+    </div>
+
+    <!-- 2. 互动页1：你喜欢我嘛 -->
+    <div class="screen screen-1" id="screen1">
+        <h1 class="question-title">你喜欢我嘛？</h1>
+        <p class="click-tip">点击屏幕进入选择页～</p>
+    </div>
+
+    <!-- 3. 互动页2：喜欢/不喜欢选择 -->
+    <div class="screen screen-2" id="screen2">
+        <div class="choice-btn-group">
+            <button class="choice-btn btn-like" id="likeBtn">喜欢</button>
+            <button class="choice-btn btn-dislike" id="dislikeBtn">不喜欢</button>
+        </div>
+        <p class="click-tip">选择后进入结果页～</p>
+    </div>
+
+    <!-- 4. 结果页：喜欢→恭喜；不喜欢→终止 -->
+    <div class="screen screen-3" id="screen3">
+        <h2 class="result-text" id="resultText"></h2>
+    </div>
+
+    <!-- 5. 密码页（原首页，密码20260131） -->
+    <div class="screen screen-4" id="screen4">
+        <h1 class="name-title">生日快乐呀</h1>
+        <div class="password-input">
+            <input type="password" id="password" placeholder="输入专属解锁密码">
+        </div>
+        <div class="btn-group">
+            <button class="btn btn-confirm" id="confirmBtn">解锁祝福</button>
+        </div>
+        <p class="click-tip">输入正确密码才能解锁专属祝福哦</p>
+    </div>
+
+    <!-- 6. 心情提问页（原第2页） -->
+    <div class="screen screen-5" id="screen5">
+        <h2 class="mood-title">今天<span>开心</span>嘛～</h2>
+        <div class="mood-btn-group">
+            <button class="mood-btn happy-btn" id="happyBtn">开心</button>
+            <button class="mood-btn unhappy-btn" id="unhappyBtn">不开心</button>
+        </div>
+        <p class="click-tip">选择后自动进入下一页</p>
+    </div>
+
+    <!-- 7. 心情分支页（原第3页） -->
+    <div class="screen screen-6" id="screen6">
+        <h2 class="text-page-title" id="moodTextTitle"></h2>
+        <p class="click-tip">点击屏幕进入下一页</p>
+    </div>
+
+    <!-- 8. 反差情话页1（原第4页） -->
+    <div class="screen screen-7" id="screen7">
+        <h2 class="text-page-title">我本来不想让你过生日，<span>因为你老得太快了</span></h2>
+        <p class="click-tip">点击屏幕进入下一页</p>
+    </div>
+
+    <!-- 9. 反差情话页2（原第5页） -->
+    <div class="screen screen-8" id="screen8">
+        <h2 class="text-page-title">但不管怎样，我还是<span>勉强来送个祝福</span>吧</h2>
+        <p class="click-tip">点击屏幕进入下一页</p>
+    </div>
+
+    <!-- 10. 气泡祝福页（原第6页，点击出气泡） -->
+    <div class="screen screen-9" id="screen9">
+        <p class="bubble-tip">点击屏幕，逐个解锁生日祝福～</p>
+    </div>
+
+    <!-- 11. 粒子聚合收尾页（原第7页） -->
+    <div class="screen screen-10" id="screen10">
+        <div class="final-text name-text" id="finalName">25岁快乐呀</div>
+        <div class="final-text birthday-text">HAPPY 25TH BIRTHDAY</div>
+    </div>
+
+    <!-- 背景音：循环播放，悬浮按钮控制 -->
+    <audio id="bgMusic" loop preload="auto" style="display: none;">
+        <source src="https://freetestdata.com/wp-content/uploads/2021/09/Free_Test_Data_1MB_MP3.mp3" type="audio/mp3">
+    
+    <button id="musicCtrl" style="position:fixed;right:20px;bottom:80px;width:40px;height:40px;border-radius:50%;background:#ff4d94;color:#fff;border:none;cursor:pointer;box-shadow:0 0 10px rgba(255,77,148,0.6);font-size:1rem;">▶</button>
+
+    <script>
+        // 核心配置
+        const password = "20260131";        // 专属解锁密码
+        const particleCount = 180;          // 粒子数量
+        const totalPages = 11;              // 总页数（含新增开场页）
+        const progressStep = 100 / totalPages; // 每页进度占比
+        let currentBubbleIndex = 0;         // 当前待显示气泡序号
+        let bubbles = [];                   // 存储所有气泡节点
+
+        // DOM元素获取
+        const progressFill = document.getElementById('progressFill');
+        const bgMusic = document.getElementById('bgMusic');
+        const musicCtrl = document.getElementById('musicCtrl');
+        const screen0 = document.getElementById('screen0');
+        const screen1 = document.getElementById('screen1');
+        const screen2 = document.getElementById('screen2');
+        const screen3 = document.getElementById('screen3');
+        const screen4 = document.getElementById('screen4');
+        const screen5 = document.getElementById('screen5');
+        const screen6 = document.getElementById('screen6');
+        const screen7 = document.getElementById('screen7');
+        const screen8 = document.getElementById('screen8');
+        const screen9 = document.getElementById('screen9');
+        const screen10 = document.getElementById('screen10');
+        const resultText = document.getElementById('resultText');
+        const finalNameEl = document.getElementById('finalName');
+        const moodTextTitle = document.getElementById('moodTextTitle');
+        const passwordInput = document.getElementById('password');
+        const confirmBtn = document.getElementById('confirmBtn');
+        const likeBtn = document.getElementById('likeBtn');
+        const dislikeBtn = document.getElementById('dislikeBtn');
+        const happyBtn = document.getElementById('happyBtn');
+        const unhappyBtn = document.getElementById('unhappyBtn');
+        const bubbleTip = document.querySelector('.bubble-tip');
+
+        // 初始化进度条
+        progressFill.style.width = progressStep + '%';
+
+        // 进度条更新函数
+        function updateProgress(currentPageIndex) {
+            const currentProgress = currentPageIndex * progressStep;
+            progressFill.style.width = `${currentProgress}%`;
+        }
+
+        // 页面切换核心函数
+        function goToNext(currentScreen, nextScreen, nextPageIndex) {
+            currentScreen.style.opacity = 0;
+            setTimeout(() => {
+                currentScreen.style.pointerEvents = 'none';
+                nextScreen.style.opacity = 1;
+                nextScreen.style.pointerEvents = 'auto';
+                updateProgress(nextPageIndex);
+            }, 600);
+        }
+
+        // 1. 开场页点击进入问题页
+        screen0.addEventListener('click', () => goToNext(screen0, screen1, 2));
+
+        // 2. 问题页点击进入选择页
+        screen1.addEventListener('click', () => goToNext(screen1, screen2, 3));
+
+        // 3. 选择页逻辑：喜欢→进入恭喜页；不喜欢→进入终止页
+        likeBtn.addEventListener('click', () => {
+            resultText.innerHTML = '恭喜你！请领取你的生日祝福吧！';
+            goToNext(screen2, screen3, 4);
+            // 恭喜页点击进入密码页
+            screen3.addEventListener('click', () => goToNext(screen3, screen4, 5));
+        });
+        dislikeBtn.addEventListener('click', () => {
+            resultText.innerHTML = '哼💢你没有生日祝福';
+            goToNext(screen2, screen3, 4);
+            // 终止页无后续操作
+        });
+
+        // 4. 密码页解锁逻辑
+        confirmBtn.addEventListener('click', () => {
+            const inputPwd = passwordInput.value.trim();
+            if (inputPwd === password) {
+                goToNext(screen4, screen5, 6);
+            } else {
+                alert('密码错误啦，再仔细想想～');
+                passwordInput.value = '';
+            }
+        });
+
+        // 5. 后续页面跳转逻辑（原流程）
+        happyBtn.addEventListener('click', () => {
+            moodTextTitle.innerHTML = '那希望你<span>天天开心</span>';
+            goToNext(screen5, screen6, 7);
+        });
+        unhappyBtn.addEventListener('click', () => {
+            moodTextTitle.innerHTML = '那怎么办吖宝宝，<span>让我来哄哄你吧</span>';
+            goToNext(screen5, screen6, 7);
+        });
+        screen6.addEventListener('click', () => goToNext(screen6, screen7, 8));
+        screen7.addEventListener('click', () => goToNext(screen7, screen8, 9));
+        screen8.addEventListener('click', () => {
+            goToNext(screen8, screen9, 10);
+            initBubbles(); // 进入气泡页，初始化隐藏气泡
+        });
+
+        // 6. 气泡页逻辑：点击逐个显示
+        function initBubbles() {
+            const blessings = [
+                '25岁快乐，成功向大叔行列迈进一步～',
+                '生日快乐！愿你脱发慢一点，发财快一点，颜值稳一点～',
+                '25岁限定buff：吃不胖、花不完、不加班、没烦恼～',
+                '25岁快乐！少熬夜多赚钱，不然我嫌你沧桑～',
+                '恭喜解锁25岁，往后别emo别内耗，主打一个摆烂但暴富～',
+                '生日快乐！愿你游戏连胜，外卖必到，遇事不慌～',
+                '老伙计生日快乐，新岁头发保住，钱包鼓鼓，万事顺顺～',
+                '老baby生日快乐，新岁多宠我多让我，不然挨揍没商量～',
+                '25岁限定快乐：暴富、暴帅、暴顺利，专属你的专属～'
+            ];
+            const positions = [
+                {row:'bubble-row-1',col:'bubble-col-1'},
+                {row:'bubble-row-1',col:'bubble-col-2'},
+                {row:'bubble-row-1',col:'bubble-col-3'},
+                {row:'bubble-row-2',col:'bubble-col-1'},
+                {row:'bubble-row-2',col:'bubble-col-2'},
+                {row:'bubble-row-2',col:'bubble-col-3'},
+                {row:'bubble-row-3',col:'bubble-col-1'},
+                {row:'bubble-row-3',col:'bubble-col-2'},
+                {row:'bubble-row-3',col:'bubble-col-3'}
+            ];
+
+            blessings.forEach((bless, index) => {
+                const bubble = document.createElement('div');
+                bubble.className = `bubble ${positions[index].row} ${positions[index].col}`;
+                bubble.textContent = bless;
+                screen9.appendChild(bubble);
+                bubbles.push(bubble);
+            });
+            screen9.addEventListener('click', showNextBubble);
+        }
+
+        function showNextBubble() {
+            if (currentBubbleIndex < bubbles.length) {
+                bubbles[currentBubbleIndex].classList.add('show');
+                currentBubbleIndex++;
+                if (currentBubbleIndex === bubbles.length) {
+                    bubbleTip.textContent = '祝福全解锁啦，点击进入最后一页～';
+                    screen9.removeEventListener('click', showNextBubble);
+                    screen9.addEventListener('click', () => goToNext(screen9, screen10, 11));
+                }
+            }
+        }
+
+        // 7. 最后一页粒子动画
+        function createParticles() {
+            const nameText = finalNameEl;
+            const birthdayText = document.querySelector('.birthday-text');
+            const nameRect = nameText.getBoundingClientRect();
+            const birthdayRect = birthdayText.getBoundingClientRect();
+            
+            setTimeout(() => {
+                nameText.style.opacity = 1;
+                birthdayText.style.opacity = 1;
+            }, 700);
+
+            for(let i=0; i<particleCount; i++){
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                const size = Math.random() * 7 + 2;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                screen10.appendChild(particle);
+
+                const startX = Math.random() * window.innerWidth;
+                const startY = Math.random() * window.innerHeight;
+                let endX, endY;
+                if(i % 2 === 0){
+                    endX = nameRect.left + Math.random() * nameRect.width;
+                    endY = nameRect.top + Math.random() * nameRect.height;
+                }else{
+                    endX = birthdayRect.left + Math.random() * birthdayRect.width;
+                    endY = birthdayRect.top + Math.random() * birthdayRect.height;
+                }
+
+                particle.style.setProperty('--x-start', `${startX - endX}px`);
+                particle.style.setProperty('--y-start', `${startY - endY}px`);
+                particle.style.setProperty('--x-end', '0px');
+                particle.style.setProperty('--y-end', '0px');
+                const duration = Math.random() * 2 + 1.2;
+                particle.style.animation = `particleGather ${duration}s ease-in-out forwards`;
+                particle.style.animationDelay = `${Math.random() * 1}s`;
+            }
+        }
+
+        const particleObserver = new MutationObserver((mutations) => {
+            mutations.forEach(mutation => {
+                if (mutation.target.style.opacity === '1') createParticles();
+            });
+        });
+        particleObserver.observe(screen10, { attributes: true, attributeFilter: ['style'] });
+
+        // 8. 背景音控制
+        let isMusicPlay = false;
+        musicCtrl.addEventListener('click', () => {
+            if (isMusicPlay) {
+                bgMusic.pause();
+                musicCtrl.innerText = '▶';
+            } else {
+                bgMusic.play();
+                musicCtrl.innerText = '⏸';
+            }
+            isMusicPlay = !isMusicPlay;
+        });
+        document.addEventListener('click', () => {
+            if (!isMusicPlay && bgMusic.paused) {
+                bgMusic.play().catch(() => {});
+                isMusicPlay = true;
+                musicCtrl.innerText = '⏸';
+            }
+        }, { once: true });
+    </script>
+</body>
+</html>
+
